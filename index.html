@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pencil's Journey</title>
+<meta name="claude:search" content="A hand-drawn 2D platform game for phones, drawn in graphite pencil on paper. A little pencil runs across a big wooden desk, jumps erasers, bounces on a computer mouse, climbs piles of papers, draws its own lines to stand on, leaps into the bin, climbs out and rests under a glowing lamp. Five days, touch or keyboard controls. Also: sketchbook platformer, side-scroller, stationery adventure.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#efe5d5">
+<style>
+@font-face{font-family:Gaegu;font-weight:700;font-display:swap;src:url(art/gaegu.woff2) format("woff2")}
+:root{color-scheme:light;--paper:#cfc0ae;--sheet:#efe5d5;--ink:#2f2e34;--lamp:#ffd257;--wob:255px 18px 225px 16px/16px 225px 18px 255px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--paper);color:var(--ink);font:700 21px/1.25 Gaegu,"Comic Sans MS","Marker Felt",cursive;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px dashed var(--ink);outline-offset:4px}
+.go{min-height:58px;padding:8px 28px;font-size:28px;background:var(--lamp);border:4px solid var(--ink);border-radius:var(--wob)}
+.go:active{transform:translateY(2px) rotate(-.6deg)}
+.line{min-height:48px;padding:4px 18px;font-size:22px;text-decoration:underline;text-decoration-style:wavy;text-decoration-thickness:2px;text-underline-offset:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="cv" aria-label="Game: a pencil running across a desk"></canvas>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;padding:calc(env(safe-area-inset-top) + 5vh) 20px calc(env(safe-area-inset-bottom) + 3.5vh)}
+#title h1{margin:0;width:min(80vw,50vh,460px)}#title h1 img{width:100%;display:block}
+#title div{display:flex;flex-direction:column;align-items:center;gap:6px}#title button{pointer-events:auto}
+</style>
+<section id="title"><h1><img src="art/title.png" alt="Pencil's Journey"></h1>
+<div><button class="go" id="play">Start walking</button><button class="line" id="fresh" hidden>Start the week again</button></div></section>
+
+<style>
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;background:var(--sheet);border-bottom:4px solid var(--ink);border-radius:0 0 48% 52%/0 0 9px 13px;pointer-events:none;display:grid;grid-template-columns:auto 1fr auto;gap:0 12px;align-items:center}
+#lives{display:flex;gap:2px}#lives i{width:16px;height:42px;background:url(art/icon.png) 0 0/100% 100%}#lives i.no{opacity:.2}
+#tally{display:flex;gap:14px;align-items:center;justify-content:flex-end;font-size:22px}#tally span{display:flex;align-items:center;gap:5px}
+#ln i{width:24px;height:9px;background:url(art/line2.png) 50% 50%/auto 13px}#ln i.no{opacity:.18}#tally canvas{position:static;width:26px;height:26px}
+#snd{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center}
+#snd svg{width:30px;height:30px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#map{grid-column:1/-1;position:relative;height:24px;margin:0 6px}
+#map::before{content:"";position:absolute;left:0;right:26px;top:11px;height:8px;background:url(art/line1.png) 0 50%/auto 15px}
+#map b{position:absolute;right:0;top:-6px;width:19px;height:32px;background:url(art/lamp.png) 0 0/300% 100%}#map i{position:absolute;top:-7px;left:0;width:11px;height:29px;margin-left:-5px;background:url(art/icon.png) 0 0/100% 100%}
+.ctl{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 22px);touch-action:none}
+#pad{left:calc(env(safe-area-inset-left) + 14px);display:flex;gap:8px}
+#pad b,#jump{display:grid;place-items:center;background:#efe5d5e8;border:4px solid var(--ink);border-radius:54% 46% 51% 49%/48% 54% 46% 52%}
+#pad b{width:76px;height:80px}#pad svg{width:36px;height:36px;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#pad b.on{background:var(--ink)}#pad b.on svg{stroke:var(--sheet)}
+#jump{right:calc(env(safe-area-inset-right) + 16px);width:104px;height:98px;font-size:29px}#jump.draw{background:var(--ink);color:var(--sheet)}#jump.none{opacity:.5}#jump:active{transform:scale(.94)}
+#hint{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 104px);text-align:center;font-size:25px;pointer-events:none}#hint span{background:var(--sheet);padding:5px 16px;border:3px solid var(--ink);border-radius:var(--wob);display:inline-block}
+</style>
+<div id="hud" hidden><div id="lives" role="img"></div><div id="tally"><span id="ln" role="img" aria-label="Lines left to draw"></span><span><canvas id="ci" width="60" height="60"></canvas><em id="cn" style="font-style:normal">0</em></span></div>
+<button id="snd" aria-label="Sound"><svg viewBox="0 0 30 30"><path d="M4 12v7h5l7 6V5l-7 7z"/><path id="wav" d="M20 10q4 5 0 10M24 7q6 8 0 16"/></svg></button>
+<div id="map"><i></i><b></b></div></div>
+<div class="ctl" id="pad" hidden><b><svg viewBox="0 0 36 36"><path d="M30 18H7M16 8L6 18l10 10"/></svg></b><b><svg viewBox="0 0 36 36"><path d="M6 18h23M20 8l10 10-10 10"/></svg></b></div>
+<button class="ctl" id="jump" hidden>Jump</button>
+<div id="hint" aria-live="polite"><span hidden></span></div>
+
+<style>
+#veil{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#2f2e3455}
+#card{width:100%;max-width:440px;background:repeating-linear-gradient(transparent 0 33px,#2f2e3426 33px 35px) 0 22px,var(--sheet);border:4px solid var(--ink);border-radius:var(--wob);padding:20px 24px 18px;max-height:88vh;overflow:auto}
+#card h2{margin:0 0 8px;font-size:35px;line-height:1.05}#card p{margin:0 0 12px;font-size:25px;line-height:35px}#card .s{font-size:20px;line-height:26px}
+#card div{text-align:center}
+</style>
+<div id="veil" hidden><div id="card" role="dialog" aria-live="polite"></div></div>
+<script src="game.js"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>
